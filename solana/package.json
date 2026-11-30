@@ -1,0 +1,15 @@
+{
+  "name": "solana-bay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020,safari15 --outfile=assets/solana.js --legal-comments=external",
+    "watch": "esbuild src/main.js --bundle --format=esm --sourcemap --outfile=assets/solana.js --watch"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

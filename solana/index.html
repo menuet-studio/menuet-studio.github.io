@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Solana Bay</title>
+<meta name="description" content="Solana Bay : conduite libre dans une ville côtière en 3D temps réel (WebGL2), du coucher de soleil aux néons de la nuit.">
+<meta name="theme-color" content="#07080b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Barlow Condensed"; src: url("../assets/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("../assets/fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../assets/fonts/barlow-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../assets/fonts/barlow-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../assets/fonts/barlow-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+:root {
+  --bg: #07080b; --panel: rgba(12, 14, 20, 0.72); --line: rgba(255, 255, 255, 0.12); --text: #f3f1ee; --muted: #a5a8b3;
+  --accent: #ff4f8b; --accent2: #3fe0ff; --ok: #7dffb0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: Barlow, system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; }
+
+/* écran titre / chargement */
+#boot { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30;
+  background: radial-gradient(120% 90% at 70% 110%, #ff6a3d55, transparent 55%), radial-gradient(90% 70% at 20% -10%, #3c2a7a88, transparent 60%), linear-gradient(180deg, #0b0a17, #1a0f22 60%, #2a1222);
+  transition: opacity .8s ease; }
+#boot.fade { opacity: 0; pointer-events: none; }
+.title { text-align: center; padding: 24px; max-width: 640px; }
+.title h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: clamp(56px, 12vw, 128px); letter-spacing: .04em; line-height: .9; margin: 0;
+  background: linear-gradient(180deg, #fff 10%, #ffd0a8 45%, #ff4f8b 80%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 24px #ff4f8b66); }
+.title p.sub { font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: .38em; text-transform: uppercase; color: #ffd9c0; margin: 10px 0 34px; font-size: 15px; }
+.bar { height: 4px; width: min(420px, 80vw); margin: 0 auto; background: #ffffff1a; border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ffb36b); transition: width .25s ease; }
+.status { margin-top: 12px; font-size: 13px; color: var(--muted); letter-spacing: .04em; min-height: 18px; }
+.start { margin-top: 26px; padding: 14px 40px; border: 1px solid #ffffff55; background: #ffffff12; border-radius: 999px; font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700; font-size: 20px; letter-spacing: .2em; cursor: pointer; transition: background .2s, transform .2s; }
+.start:hover { background: #ffffff26; transform: translateY(-1px); }
+.keys { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; color: var(--muted); font-size: 13px; }
+kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px solid #ffffff38; border-bottom-width: 2px; border-radius: 5px; font: 600 12px Barlow, sans-serif; color: #fff; text-align: center; margin-right: 4px; }
+.gpu { margin-top: 18px; font-size: 12px; color: #8b8e98; }
+
+/* HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#fps { position: absolute; top: 12px; left: 12px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  font: 500 12px/1.45 ui-monospace, "SF Mono", Menlo, monospace; color: #dfe3ea; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); min-width: 170px; }
+#fps b { font-size: 22px; font-family: "Barlow Condensed", sans-serif; color: var(--ok); }
+#fps .row { display: flex; justify-content: space-between; gap: 12px; color: #b9bdc8; }
+#speedo { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); text-align: right; text-shadow: 0 2px 18px #000a; }
+#speedo .v { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 84px; line-height: .85; letter-spacing: -.01em; }
+#speedo .u { font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: .3em; font-size: 14px; color: #ffd9c0; }
+#speedo .gear { display: inline-block; margin-left: 8px; color: var(--accent2); font-size: 18px; }
+#clock { position: absolute; top: 14px; right: 16px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 18px; letter-spacing: .08em; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#clock small { color: var(--muted); font-size: 13px; margin-left: 6px; letter-spacing: .14em; }
+#toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line);
+  font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: 0; transition: opacity .3s; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#toast.on { opacity: 1; }
+#hint { position: absolute; left: 16px; bottom: 16px; font-size: 12px; color: #ffffffb0; text-shadow: 0 1px 8px #000; }
+#photoUi { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font-family: "Barlow Condensed", sans-serif; letter-spacing: .22em; font-weight: 600; color: #fff; text-shadow: 0 1px 10px #000; }
+
+/* menu réglages */
+#menu { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #05060acc; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+.panel { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #0f1118f2; border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+.panel h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; letter-spacing: .12em; font-size: 28px; margin: 0 0 4px; }
+.panel .lead { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.presets button { padding: 14px 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff08; cursor: pointer; font-family: "Barlow Condensed", sans-serif; font-weight: 700; letter-spacing: .14em; font-size: 18px; }
+.presets button small { display: block; font-family: Barlow, sans-serif; font-weight: 500; letter-spacing: 0; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.presets button.on { border-color: var(--accent); background: linear-gradient(180deg, #ff4f8b2a, #ff4f8b0c); box-shadow: 0 0 0 1px var(--accent) inset; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff05; font-size: 14px; }
+.field.wide { grid-column: 1 / -1; }
+.field select, .field input[type=range] { accent-color: var(--accent); }
+.field select { background: #1a1d26; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.field input[type=range] { width: 55%; }
+.switch { position: relative; width: 40px; height: 22px; flex: none; }
+.switch input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+.switch span { position: absolute; inset: 0; background: #ffffff22; border-radius: 99px; transition: background .2s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .2s; }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::after { transform: translateX(18px); }
+.actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 18px; flex-wrap: wrap; }
+.actions button { padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line); background: #ffffff0d; cursor: pointer; font-weight: 600; }
+.actions .primary { background: var(--accent); border-color: transparent; color: #12040a; }
+.note { font-size: 12px; color: var(--muted); margin-top: 12px; }
+#touch { position: fixed; inset: auto 0 0 0; height: 46%; z-index: 9; display: none; }
+#touch .pad { position: absolute; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; border: 1px solid #ffffff44; background: #ffffff10; }
+#touch .l { left: 24px; } #touch .r { right: 24px; }
+#touch .r b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14px "Barlow Condensed"; letter-spacing: .2em; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .presets { grid-template-columns: repeat(2, 1fr); } #speedo .v { font-size: 60px; } #fps { min-width: 0; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="boot">
+  <div class="title">
+    <h1>SOLANA BAY</h1>
+    <p class="sub">Une nuit sur la côte</p>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="status" id="status">Initialisation de WebGL…</div>
+    <button class="start hidden" id="startBtn">CONDUIRE</button>
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> conduire</span>
+      <span><kbd>Espace</kbd> frein à main</span>
+      <span><kbd>Maj</kbd> boost</span>
+      <span><kbd>C</kbd> caméra</span>
+      <span><kbd>P</kbd> mode photo</span>
+      <span><kbd>T</kbd> accélérer le temps</span>
+      <span><kbd>H</kbd> phares</span>
+      <span><kbd>Échap</kbd> réglages</span>
+    </div>
+    <div class="gpu" id="gpu"></div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="fps"></div>
+  <div id="clock"></div>
+  <div id="speedo"><div class="v" id="spd">0</div><div class="u">KM/H <span class="gear" id="gear">N</span></div></div>
+  <div id="toast"></div>
+  <div id="hint">Échap : réglages graphiques · C : caméra · P : photo</div>
+  <div id="photoUi" class="hidden">MODE PHOTO · glisser pour tourner · molette : distance · P pour quitter</div>
+</div>
+
+<div id="menu" class="hidden">
+  <div class="panel" role="dialog" aria-label="Réglages graphiques">
+    <h2>RÉGLAGES GRAPHIQUES</h2>
+    <p class="lead" id="gpuLine"></p>
+    <div class="presets" id="presets"></div>
+    <div class="grid" id="opts"></div>
+    <div class="actions">
+      <button id="autoBtn">Détection automatique</button>
+      <div style="display:flex; gap:10px">
+        <button id="fullBtn">Plein écran</button>
+        <button class="primary" id="resumeBtn">Reprendre</button>
+      </div>
+    </div>
+    <p class="note">La qualité des textures et la densité du trafic se règlent par préréglage : les changer reconstruit la ville (quelques secondes).</p>
+  </div>
+</div>
+
+<div id="touch"><div class="pad l" id="padL"></div><div class="pad r" id="padR"><b>GAZ</b></div></div>
+
+<script type="module" src="assets/solana.js"></script>
+</body>
+</html>
