@@ -76,7 +76,25 @@ export class PlayerCar {
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0;
     this.headlights = true;
     this.frame = 0;
-    this.x = 400 + 1.75; this.z = 40; this.heading = Math.PI / 2; // boulevard du front de mer, cap au nord
+    this.x = 372; this.z = -201.75; this.heading = Math.PI; // avenue face au soleil couchant, cap à l'ouest
+  }
+
+  // remplace la carrosserie procédurale par le modèle glTF détaillé
+  useHero(hero, renderer, scene) {
+    for (const ch of [...this.body.children]) this.body.remove(ch);
+    for (const w of this.wheels) w.pivot.removeFromParent();
+    this.body.add(hero.root);
+    this.hero = hero;
+    const d = hero.dims;
+    this.spec = { ...this.spec, L: d.x, W: Math.min(d.z, 2.05), roof: d.y, belt: d.y * 0.62, wheelR: hero.wheelR, nose: d.y * 0.45, deck: d.y * 0.6 };
+    this.wheels = hero.wheels.map((w) => ({ front: w.front, side: 1, pivot: w.steer, spin: w.spin }));
+    for (const sp of this.spots) { sp.position.set(d.x / 2 - 0.15, d.y * 0.42, sp.position.z); sp.target.position.set(d.x / 2 + 20, -1.5, sp.position.z * 1.5); }
+    this.blob.scale.set(d.x * 1.1, 1, d.z * 1.25);
+    // reflets dynamiques sur les peintures du modèle
+    this.mats.paint = hero.paints[0] || this.mats.paint;
+    this.heroPaints = hero.paints;
+    for (const m of hero.paints) { m.color.set('#a3101c'); m.clearcoat = 1; m.clearcoatRoughness = 0.03; }
+    this.setReflections(renderer, scene, this.settings);
   }
 
   setReflections(renderer, scene, settings) {
@@ -86,11 +104,13 @@ export class PlayerCar {
       this.cubeCam = new THREE.CubeCamera(0.5, 900, this.cubeRT);
       this.mats.paint.envMap = this.cubeRT.texture;
       this.mats.glass.envMap = this.cubeRT.texture;
+      if (this.hero) { for (const m of this.hero.paints) { m.envMap = this.cubeRT.texture; m.needsUpdate = true; } this.hero.glass.envMap = this.cubeRT.texture; this.hero.glass.needsUpdate = true; }
       this.mats.rim.envMap = this.cubeRT.texture;
       this.mats.chrome.envMap = this.cubeRT.texture;
     } else {
       this.cubeCam = null;
       for (const k of ['paint', 'glass', 'rim', 'chrome']) this.mats[k].envMap = null;
+      if (this.hero) { for (const m of this.hero.paints) { m.envMap = null; m.needsUpdate = true; } this.hero.glass.envMap = null; }
     }
     for (const k of ['paint', 'glass', 'rim', 'chrome']) this.mats[k].needsUpdate = true;
   }
@@ -150,6 +170,7 @@ export class PlayerCar {
         this.vx -= dot * hit.nx * 1.35; this.vz -= dot * hit.nz * 1.35;
         this.vx *= 0.7; this.vz *= 0.7;
         this.shake = Math.min(1, Math.abs(dot) / 15);
+        if (Math.abs(dot) > 2.5) this.onImpact?.(Math.abs(dot));
       }
     }
     // limites de la carte : le quai ne se franchit pas, l'eau ralentit
@@ -165,6 +186,7 @@ export class PlayerCar {
     const prevY = this.y;
     this.y += (Math.max(gh, SEA_Y - 0.6) - this.y) * Math.min(1, dt * 14);
     this.speed = vF;
+    this.slip = Math.abs(vL) + (hand ? Math.abs(vF) * 0.15 : 0);
     this.wheelRot += (vF * dt) / s.wheelR * (hand ? 0.2 : 1);
 
     // suspensions (tangage/roulis amortis)
@@ -192,6 +214,10 @@ export class PlayerCar {
     const on = this.headlights ? 1 : 0;
     for (const sp of this.spots) sp.intensity = on * (night * 900 + 30);
     this.mats.headlight.color.setScalar(on ? 1.5 + night * 9 : 0.4);
+    if (this.hero) {
+      for (const m of this.hero.lights.head) m.emissiveIntensity = on ? 2 + night * 10 : 0.2;
+      for (const m of this.hero.lights.brake) m.emissiveIntensity = (brake > 0 && vF > 0.5) ? 14 : (0.8 + night * 3) * on;
+    }
     const braking = brake > 0 && vF > 0.5;
     this.mats.taillight.color.setRGB(1, 0.1, 0.05).multiplyScalar(braking ? 6 : (0.6 + night * 2.2 * on));
     this.tailGlow.intensity = braking ? 1.2 : 0;

@@ -12,8 +12,8 @@ import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 
 const GradeShader = {
   uniforms: {
-    tDiffuse: { value: null }, uSat: { value: 1.08 }, uContrast: { value: 1.05 }, uVignette: { value: 0.32 },
-    uLift: { value: new THREE.Vector3(-0.004, 0.004, 0.012) }, uGain: { value: new THREE.Vector3(1.03, 1.0, 0.96) },
+    tDiffuse: { value: null }, uSat: { value: 1.18 }, uContrast: { value: 1.1 }, uVignette: { value: 0.22 },
+    uLift: { value: new THREE.Vector3(-0.006, 0.006, 0.014) }, uGain: { value: new THREE.Vector3(1.06, 1.0, 0.92) },
     uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -35,6 +35,30 @@ const GradeShader = {
       // tramage : supprime le banding des dégradés du ciel
       c += (h(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
+
+// Rayons crépusculaires (diffusion volumétrique en espace écran) depuis la position du soleil
+const RaysShader = {
+  uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uI: { value: 0 }, uCol: { value: new THREE.Color(1, 0.7, 0.45) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uI; uniform vec3 uCol; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec4 base = texture2D(tDiffuse, vUv);
+      if (uI < 0.001) { gl_FragColor = base; return; }
+      vec2 d = (uSun - vUv) / 40.0;
+      vec2 p = vUv + d * h(vUv * 999.0);
+      float acc = 0.0, w = 1.0;
+      for (int i = 0; i < 40; i++) {
+        vec3 c = texture2D(tDiffuse, p).rgb;
+        float l = max(dot(c, vec3(0.3, 0.55, 0.15)) - 1.2, 0.0);
+        acc += min(l, 6.0) * w; w *= 0.965; p += d;
+      }
+      float fall = 1.0 - smoothstep(0.0, 0.9, length((vUv - uSun) * vec2(1.6, 1.0)));
+      vec3 rays = uCol * acc / 40.0 * uI * fall;
+      gl_FragColor = vec4(base.rgb + rays, base.a);
     }`,
 };
 
@@ -67,6 +91,8 @@ export class Post {
     this.bokeh = new BokehPass(this.scene, this.camera, { focus: 8, aperture: 0.004, maxblur: 0.008 });
     this.bokeh.enabled = this.photo;
     c.addPass(this.bokeh);
+    this.rays = null;
+    if (settings.bloom && settings.msaa >= 2) { this.rays = new ShaderPass(RaysShader); c.addPass(this.rays); }
     this.bloom = null;
     if (settings.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(w * pr, h * pr), 0.35, 0.55, 0.92);
@@ -97,6 +123,19 @@ export class Post {
     }
   }
 
+  // position écran du soleil + intensité (forte au coucher, nulle si hors champ)
+  setSun(sunDir, camera, sunCol) {
+    if (!this.rays) return;
+    const p = sunDir.clone().multiplyScalar(5000).add(camera.position).project(camera);
+    const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+    const facing = fwd.dot(sunDir);
+    const low = 1 - Math.min(1, Math.max(0, (sunDir.y - 0.02) / 0.35));
+    const vis = Math.max(0, Math.min(1, (facing - 0.1) / 0.5)) * (sunDir.y > -0.03 ? 1 : 0);
+    this.rays.uniforms.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
+    this.rays.uniforms.uI.value = vis * (0.35 + 0.9 * low);
+    this.rays.uniforms.uCol.value.copy(sunCol);
+  }
+
   render(dt, night) {
     this.grade.uniforms.uTime.value += dt;
     if (this.bloom) {
@@ -104,7 +143,7 @@ export class Post {
       this.bloom.threshold = 0.95 - night * 0.25;
       this.bloom.radius = 0.5 + night * 0.15;
     }
-    this.grade.uniforms.uSat.value = 1.08 + night * 0.06;
+    this.grade.uniforms.uSat.value = 1.18 + night * 0.06;
     this.composer.render(dt);
   }
 }

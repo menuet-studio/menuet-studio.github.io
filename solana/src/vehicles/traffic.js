@@ -213,6 +213,7 @@ export class Traffic {
     const cars = this.cars;
     for (const c of cars) {
       const fx = Math.cos(c.heading), fz = -Math.sin(c.heading);
+      if (c.hit && !c.alarmed) { c.alarmed = true; c.cruise = 0; this.onAlarm?.(c); }
       let target = c.state === 'turn' ? Math.min(c.cruise, c.next.di === c.di && c.next.dj === c.dj ? c.cruise : 6.5) : c.cruise;
       // feux tricolores
       if (c.state === 'seg') {
@@ -234,7 +235,7 @@ export class Traffic {
         gapMin = Math.min(gapMin, along - 5.2);
       };
       for (const o of cars) if (o !== c) check(o);
-      if (player) check(player);
+      if (player) for (const pl of player) if (pl) check(pl);
       if (gapMin < 1e8) {
         if (c.stuck > 10) gapMin = 1e9; // déblocage
         else target = Math.min(target, Math.sqrt(2 * 5 * Math.max(0, gapMin - 1.5)));

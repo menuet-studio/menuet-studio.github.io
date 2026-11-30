@@ -18,6 +18,11 @@ import { Post } from './render/post.js';
 import { G } from './render/patches.js';
 import { Input } from './ui/input.js';
 import { buildMenu } from './ui/menu.js';
+import { loadHeroCar } from './vehicles/heroCar.js';
+import { Audio } from './audio.js';
+import { Weapon } from './gameplay/weapon.js';
+import { Controller } from './gameplay/controller.js';
+import { Story } from './gameplay/story.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -97,7 +102,28 @@ async function main() {
   world.addAll(city.colliders);
   world.addAll(props.colliders);
   world.addAll(veg.colliders);
-  world.dynamic = traffic.obstacles();
+  world.dynamic = [...traffic.obstacles(), [player]];
+
+  progress('Voiture détaillée', 0.9); await tick();
+  try {
+    const hero = await loadHeroCar('assets/models/carconcept.glb', (f) => progress('Voiture détaillée', 0.9 + f * 0.03));
+    player.useHero(hero, renderer, scene);
+  } catch (e) { console.warn('Modèle de voiture indisponible, carrosserie procédurale conservée', e); }
+
+  // ---------------- Interface de jeu (sous-titres, objectifs, bandeaux)
+  const ui = {
+    toast: (m) => toast(m),
+    subtitle(name, color, text) { $('subs').innerHTML = name ? `<b style="color:${color}">${name} :</b>${text}` : ''; },
+    objective(t) { const o = $('objective'); o.classList.toggle('hidden', !t); if (t) o.textContent = t; },
+    banner(small, big) { const b = $('banner'); b.querySelector('small').textContent = small; b.querySelector('b').textContent = big; b.classList.add('on'); clearTimeout(ui._bt); ui._bt = setTimeout(() => b.classList.remove('on'), 3600); },
+    character(def) { $('charBadge').innerHTML = `<span style="color:${def.color}">●</span> ${def.name.toUpperCase()}`; },
+  };
+  const audio = new Audio();
+  const weapon = new Weapon(scene, audio, T);
+  const ctl = new Controller({ scene, player, world, audio, weapon, blocks, ui });
+  world.dynamic.push(Object.values(ctl.chars).map((c) => Object.assign(c, { spec: { L: 0.5, W: 0.5, roof: 1.8 } })));
+  const story = new Story(scene, ui, audio);
+  player.onImpact = (f) => audio.crash(Math.min(1, f / 14));
 
   progress('Compilation des shaders', 0.93); await tick();
   const post = new Post(renderer, scene, camera);
@@ -177,6 +203,11 @@ async function main() {
   $('startBtn').classList.remove('hidden');
   $('status').textContent = `Ville générée · ${renderer.info.render.triangles ? '' : ''}${PRESETS[settings.preset].label} · ${blocks.length} îlots`;
   const start = () => {
+    audio.start();
+    audio.engineStart();
+    input.lockEnabled = true;
+    ui.character(ctl.activeChar.def);
+    setTimeout(() => story.start(), 1500);
     boot.classList.add('fade');
     setTimeout(() => boot.classList.add('hidden'), 900);
     hud.classList.remove('hidden');
@@ -198,6 +229,15 @@ async function main() {
     if (code === 'KeyH') { player.headlights = !player.headlights; toast(player.headlights ? 'Phares allumés' : 'Phares éteints'); }
     if (code === 'KeyT') { sky.speed = sky.speed > 0.1 ? 1 / 60 : 0.5; toast(sky.speed > 0.1 ? 'Temps accéléré ×30' : 'Temps normal'); }
     if (code === 'KeyF') { settings.showFps = !settings.showFps; saveSettings(settings); fpsEl.classList.toggle('hidden', !settings.showFps); }
+    if (code === 'KeyE') { ctl.toggleCar(); return; }
+    if (code === 'Tab') { ctl.switchChar(); return; }
+    if (code === 'KeyX') {
+      if (ctl.driving) { toast('Descends de la voiture pour sortir l’arme'); return; }
+      if (!ctl.weaponUnlocked) { toast('Pas d’arme pour le moment'); return; }
+      if (weapon.toggle()) ctl.attachGun(ctl.activeChar); else { ctl.gun.removeFromParent(); ctl.gunOwner = null; }
+      return;
+    }
+    if (code === 'KeyR' && !ctl.driving) { if (weapon.drawn) weapon.reload(); return; }
     if (code === 'KeyR') { player.vx = player.vz = 0; player.x = XS[XS.length - 1] + 1.75; player.z = 40; player.heading = Math.PI / 2; toast('Voiture replacée'); }
     if (code === 'KeyP') {
       cam.photo = !cam.photo;
@@ -210,7 +250,9 @@ async function main() {
     if (code === 'BracketRight' || code === 'Period') { sky.hour = (sky.hour + 1) % 24; sky.forceEnv = true; }
     if (code === 'BracketLeft' || code === 'Comma') { sky.hour = (sky.hour + 23) % 24; sky.forceEnv = true; }
   };
-  input.onDrag = (dx, dy) => { cam.yawOff -= dx * 0.005; cam.pitchOff = THREE.MathUtils.clamp(cam.pitchOff + dy * 0.004, -0.15, 1.2); cam.lastDrag = performance.now(); };
+  input.onFire = () => { if (!paused) ctl.fire(camera); };
+  input.onDrag = (dx, dy) => {
+    if (!ctl.driving && !cam.photo) { ctl.camYaw -= dx * 0.0035; ctl.camPitch = THREE.MathUtils.clamp(ctl.camPitch + dy * 0.003, -0.6, 0.9); return; } cam.yawOff -= dx * 0.005; cam.pitchOff = THREE.MathUtils.clamp(cam.pitchOff + dy * 0.004, -0.15, 1.2); cam.lastDrag = performance.now(); };
   input.onWheel = (d) => { cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + d * 0.001), 3.5, 30); if (cam.photo) post.setPhoto(true, cam.dist); };
 
   const tmpV = new THREE.Vector3(), look = new THREE.Vector3();
@@ -281,14 +323,30 @@ async function main() {
     if (!paused && !cam.photo) {
       time += dt;
       const inp = input.read(dt);
-      player.update(dt, inp, world);
-      traffic.update(dt, time, player);
-      sky.update(dt, player.root.position, camera);
+      ctl.aiming = !ctl.driving && weapon.drawn && inp.aim;
+      const idle = { throttle: 0, brake: 0, steer: 0, handbrake: true, boost: false };
+      player.update(dt, ctl.driving ? inp : idle, world);
+      ctl.update(dt, inp, camera);
+      const peds = Object.values(ctl.chars).filter((c) => !c.inCar);
+      traffic.update(dt, time, [player, ...peds]);
+      story.update(dt, { position: () => ctl.position(), inCar: () => ctl.driving, onStep: (action) => {
+        if (action === 'pickup') ctl.pickup();
+        if (action === 'weapon') { ctl.weaponUnlocked = true; setTimeout(() => toast('Pistolet récupéré : X pour le sortir'), 4000); }
+      } });
+      audio.horn(ctl.driving && input.keys.has('KeyG'));
+      audio.update(dt, { inCar: ctl.driving, engineOn: ctl.engineOn, speed: player.speed, throttle: ctl.driving ? inp.throttle : 0, handbrake: inp.handbrake, slip: player.slip || 0,
+        shoreDist: ctl.shoreDist(), night: sky.night });
+      sky.update(dt, ctl.position(), camera);
     } else {
       sky.update(0, player.root.position, camera);
     }
     G.uTime.value = time;
-    updateCamera(rawDt > 0.2 ? 0.016 : Math.min(rawDt, 0.05));
+    const cdt = rawDt > 0.2 ? 0.016 : Math.min(rawDt, 0.05);
+    if (!ctl.driving && !cam.photo) ctl.camera(camera, cdt); else updateCamera(cdt);
+    $('cross').classList.toggle('hidden', !(weapon.drawn && !ctl.driving));
+    $('ammo').classList.toggle('hidden', !(weapon.drawn && !ctl.driving));
+    if (weapon.drawn) $('ammo').innerHTML = weapon.reloading > 0 ? 'RECHARGEMENT…' : `${weapon.mag}<small> / ${weapon.reserve}</small>`;
+    $('speedo').classList.toggle('hidden', !ctl.driving || cam.photo);
     ocean.update(camera);
     const night = sky.night;
     city.update(night, time);
@@ -296,6 +354,7 @@ async function main() {
     avMat.color.setRGB(1, 0.08, 0.05).multiplyScalar(Math.sin(time * 3.1) > 0.55 ? 3 + night * 9 : 0.15);
     renderer.toneMappingExposure = sky.exposure;
     if (settings.carReflections) player.updateReflections(renderer, scene);
+    post.setSun(sky.sunDir, camera, sky.key.color);
     renderer.info.reset();
     post.render(rawDt, night);
 

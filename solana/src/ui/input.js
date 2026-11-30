@@ -6,20 +6,32 @@ export class Input {
     this.steer = 0;
     this.touch = { steer: 0, gas: 0, brake: 0, active: false };
     addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.onKey?.(e.code);
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     let drag = null;
-    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); } });
+    this.locked = false;
+    this.aim = false;
+    this.lockEnabled = false;
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      if (this.lockEnabled && !this.locked && canvas.requestPointerLock) { try { canvas.requestPointerLock(); } catch (err) { /* ignore */ } }
+      if (e.button === 2) this.aim = true;
+      if (e.button === 0 && this.locked) this.onFire?.();
+      if (!this.locked) { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); }
+    });
+    addEventListener('pointerup', (e) => { if (e.button === 2) this.aim = false; drag = null; });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
     canvas.addEventListener('pointermove', (e) => {
+      if (this.locked) { this.onDrag?.(e.movementX, e.movementY); return; }
       if (!drag) return;
       this.onDrag?.(e.clientX - drag.x, e.clientY - drag.y);
       drag = { x: e.clientX, y: e.clientY };
     });
-    canvas.addEventListener('pointerup', () => { drag = null; });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.onWheel?.(e.deltaY); }, { passive: false });
   }
 
@@ -71,6 +83,6 @@ export class Input {
     // direction progressive au clavier
     const rate = steerIn === 0 ? 6 : 3.2;
     this.steer += (steerIn - this.steer) * Math.min(1, dt * rate);
-    return { throttle, brake, steer: this.steer, handbrake: hand, boost };
+    return { throttle, brake, steer: this.steer, steerRaw: steerIn, handbrake: hand, jump: hand, boost, aim: this.aim || k.has('KeyV') };
   }
 }

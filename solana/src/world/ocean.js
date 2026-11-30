@@ -66,11 +66,15 @@ export function buildOcean(T, segments) {
         float far = 1.0 - smoothstep(1500.0, 4000.0, length(owp.xz - cameraPosition.xz));
         vec3 tg = vec3(1.0, 0.0, 0.0), bn = vec3(0.0, 0.0, 1.0);
         vec3 disp = vec3(0.0);
-        disp += gerstner(vec4(-1.0, 0.25, 0.16, 62.0), owp.xz, damp, tg, bn);
-        disp += gerstner(vec4(-0.8, -0.5, 0.13, 31.0), owp.xz, damp, tg, bn);
+        disp += gerstner(vec4(-1.0, 0.25, 0.09, 62.0), owp.xz, damp, tg, bn);
+        disp += gerstner(vec4(-0.8, -0.5, 0.09, 31.0), owp.xz, damp, tg, bn);
         disp += gerstner(vec4(-0.6, 0.9, 0.10, 17.0), owp.xz, damp * far, tg, bn);
         disp += gerstner(vec4(-1.0, -0.1, 0.08, 9.5), owp.xz, damp * far, tg, bn);
         disp += gerstner(vec4(0.3, -1.0, 0.06, 5.3), owp.xz, damp * far, tg, bn);
+        // aucune vague sous la ville (l'eau reste sous le sol)
+        float land = step(owp.x, ${BEACH_X0.toFixed(1)}) * step(-660.0, owp.x) * step(-660.0, owp.z) * step(owp.z, 660.0);
+        disp *= 1.0 - land;
+        disp.y -= land * 4.0;
         vec3 objectNormal = normalize(cross(bn, tg));
         vCrest = disp.y;
         #ifdef USE_TANGENT

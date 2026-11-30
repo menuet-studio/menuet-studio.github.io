@@ -93,10 +93,10 @@ export async function groundTextures(S) {
     const fx = u * per, fy = v * per;
     const id = hash2(Math.floor(fx), Math.floor(fy), 41);
     const h = pH[y * S + x];
-    const base = 162 + (id - 0.5) * 22 + (n1.at(u, v) - 0.5) * 30 + (hash2(x, y, 8) - 0.5) * 16;
+    const base = 138 + (id - 0.5) * 22 + (n1.at(u, v) - 0.5) * 30 + (hash2(x, y, 8) - 0.5) * 16;
     const stain = n3.at(u * 2 + 0.5, v * 2) > 0.7 ? -26 : 0;
     const j = h < 0.5 ? -60 * (1 - h * 2) : 0;
-    o[0] = base + stain + j; o[1] = base * 0.98 + stain + j; o[2] = base * 0.94 + stain + j;
+    o[0] = base + stain + j; o[1] = base * 0.96 + stain + j; o[2] = base * 0.9 + stain + j;
   }));
   out.paveNormal = normalFromHeight(pH, S, S, S / 260);
   out.paveORM = toTexture(fillPixels(S, (x, y, o) => {
@@ -131,7 +131,7 @@ export async function groundTextures(S) {
     const u = x / S, v = y / S;
     const g = hash2(x, y >> 1, 5);
     const m = n1.at(u, v), m2 = n3.at(u * 2, v * 2);
-    o[0] = 48 + m * 40 + g * 22 + m2 * 20; o[1] = 92 + m * 46 + g * 32; o[2] = 34 + m * 16 + g * 10;
+    o[0] = 40 + m * 34 + g * 20 + m2 * 16; o[1] = 100 + m * 50 + g * 34; o[2] = 28 + m * 14 + g * 8;
   }));
   out.grassNormal = normalFromHeight(gH, S, S, S / 350);
 
@@ -146,7 +146,7 @@ export async function groundTextures(S) {
     const g = hash2(x, y, 7);
     const b = (n1.at(u, v) - 0.5) * 22 + (g - 0.5) * 34 + (sH[y * S + x] - 0.5) * 14;
     const shell = g > 0.995 ? 50 : 0;
-    o[0] = 222 + b + shell; o[1] = 200 + b + shell; o[2] = 160 + b * 0.9 + shell;
+    o[0] = 214 + b + shell; o[1] = 182 + b + shell; o[2] = 128 + b * 0.9 + shell;
   }));
   out.sandNormal = normalFromHeight(sH, S, S, S / 420);
   await tick();

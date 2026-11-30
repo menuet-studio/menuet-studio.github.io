@@ -93,7 +93,7 @@ export class SkySystem {
     this.renderer = renderer;
     this.scene = scene;
     this.settings = settings;
-    this.hour = 18.9;
+    this.hour = 18.2;
     this.speed = 1 / 60; // heures par seconde (1 min de jeu = 1 s)
     this.sunDir = new THREE.Vector3();
     this.moonDir = new THREE.Vector3();
@@ -188,8 +188,8 @@ export class SkySystem {
     u.sunPosition.value.copy(this.sunDir).multiplyScalar(1000);
     // atmosphère plus dense au coucher (couleurs plus intenses)
     const golden = 1 - smooth(0.0, 0.35, Math.abs(sy));
-    u.turbidity.value = 3.2 + golden * 5.5;
-    u.rayleigh.value = 1.2 + golden * 1.9;
+    u.turbidity.value = 2.6 + golden * 7.5;
+    u.rayleigh.value = 1.0 + golden * 2.6;
     u.mieCoefficient.value = 0.003 + golden * 0.004;
 
     // couleur du soleil (température selon l'élévation)
@@ -202,7 +202,7 @@ export class SkySystem {
     // lumière principale : soleil le jour, lune la nuit (ombres conservées)
     const L = this.key;
     let dir, col, inten;
-    if (sy > -0.04) { dir = this.sunDir; col = sunCol; inten = 3.4 * smooth(-0.04, 0.12, sy); }
+    if (sy > -0.04) { dir = this.sunDir; col = sunCol; inten = 4.2 * smooth(-0.04, 0.1, sy); }
     else { dir = this.moonDir; col = new THREE.Color(0.55, 0.66, 1.0); inten = 0.32 * smooth(-0.04, -0.15, sy) * smooth(0.0, 0.2, this.moonDir.y); }
     L.color.copy(col);
     L.intensity = inten;
@@ -217,9 +217,9 @@ export class SkySystem {
     // ambiance
     this.hemi.color.setRGB(0.55, 0.68, 0.9).lerp(new THREE.Color(0.9, 0.62, 0.5), golden * 0.6).multiplyScalar(0.25 + 0.55 * day);
     this.hemi.groundColor.setRGB(0.42, 0.34, 0.26).multiplyScalar(0.3 + 0.7 * day);
-    this.hemi.intensity = 0.55 * day + 0.9 * night * 0.35;
+    this.hemi.intensity = 0.8 * day + 0.45 * night;
     if (night > 0.5) { this.hemi.color.setRGB(0.12, 0.15, 0.26); this.hemi.groundColor.setRGB(0.22, 0.14, 0.08); }
-    this.scene.environmentIntensity = 0.35 + 0.65 * day;
+    this.scene.environmentIntensity = 0.45 + 0.75 * day;
 
     // brouillard : couleur de l'horizon
     const fogDay = new THREE.Color(0.68, 0.76, 0.86);
@@ -228,10 +228,10 @@ export class SkySystem {
     const fc = fogDay.clone().lerp(fogGold, golden * 0.75 * day + golden * 0.4 * (1 - day) * (1 - night));
     fc.lerp(fogNight, night);
     this.fog.color.copy(fc);
-    this.fog.density = (0.00034 + golden * 0.00016 + night * 0.00012) * this.settings.fog;
+    this.fog.density = (0.00016 + golden * 0.00012 + night * 0.00008) * this.settings.fog;
 
     // exposition automatique (adaptation de l'œil)
-    this.exposure = 0.5 + 0.12 * golden + night * 0.55;
+    this.exposure = 0.82 + 0.18 * golden + night * 0.6;
 
     // carte d'environnement (reflets) : régénérée quand le ciel change
     if (Math.abs(this.hour - this.lastEnvHour) > 0.05 || this.forceEnv) {

@@ -88,6 +88,22 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px soli
 .actions button { padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line); background: #ffffff0d; cursor: pointer; font-weight: 600; }
 .actions .primary { background: var(--accent); border-color: transparent; color: #12040a; }
 .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
+#cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
+#cross i, #cross::before, #cross::after { position: absolute; background: #fff; box-shadow: 0 0 3px #000; content: ""; }
+#cross::before { left: 12px; top: 0; width: 2px; height: 9px; } #cross::after { left: 12px; bottom: 0; width: 2px; height: 9px; }
+#cross i { top: 12px; left: 0; width: 26px; height: 2px; background: linear-gradient(90deg, #fff 0 9px, transparent 9px 17px, #fff 17px); box-shadow: none; }
+#ammo { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: 128px; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 28px; text-shadow: 0 2px 12px #000; }
+#ammo small { font-size: 16px; color: var(--muted); }
+#charBadge { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 40px; font-family: "Barlow Condensed", sans-serif; font-weight: 700; letter-spacing: .18em; font-size: 20px; text-shadow: 0 2px 12px #000; }
+#objective { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: min(560px, 80vw); text-align: center; padding: 9px 18px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 15px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#objective::before { content: "OBJECTIF"; display: block; font: 700 11px "Barlow Condensed", sans-serif; letter-spacing: .3em; color: #ffb36b; margin-bottom: 2px; }
+#banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; opacity: 0; transition: opacity .8s; text-shadow: 0 3px 30px #000c; }
+#banner.on { opacity: 1; }
+#banner small { display: block; font: 600 16px "Barlow Condensed", sans-serif; letter-spacing: .5em; color: #ffd9c0; }
+#banner b { display: block; font: 700 clamp(40px, 7vw, 76px) "Barlow Condensed", sans-serif; letter-spacing: .06em; }
+#subs { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(860px, 90vw); text-align: center; font-size: clamp(17px, 2.1vw, 22px); font-weight: 500; text-shadow: 0 2px 6px #000, 0 0 20px #000; }
+#subs b { font-weight: 700; margin-right: 6px; }
 #touch { position: fixed; inset: auto 0 0 0; height: 46%; z-index: 9; display: none; }
 #touch .pad { position: absolute; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; border: 1px solid #ffffff44; background: #ffffff10; }
 #touch .l { left: 24px; } #touch .r { right: 24px; }
@@ -113,9 +129,14 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px soli
       <span><kbd>P</kbd> mode photo</span>
       <span><kbd>T</kbd> accélérer le temps</span>
       <span><kbd>H</kbd> phares</span>
+      <span><kbd>E</kbd> monter / descendre</span>
+      <span><kbd>Tab</kbd> Mounir ↔ Hanady</span>
+      <span><kbd>X</kbd> pistolet · clic droit viser · clic tirer · <kbd>R</kbd> recharger</span>
+      <span><kbd>G</kbd> klaxon</span>
       <span><kbd>Échap</kbd> réglages</span>
     </div>
     <div class="gpu" id="gpu"></div>
+    <div class="gpu">Voiture : « Car Concept » par Eric Chadwick / DGG, licence CC BY 4.0 · Histoire et personnages originaux</div>
   </div>
 </div>
 
@@ -124,7 +145,13 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px soli
   <div id="clock"></div>
   <div id="speedo"><div class="v" id="spd">0</div><div class="u">KM/H <span class="gear" id="gear">N</span></div></div>
   <div id="toast"></div>
-  <div id="hint">Échap : réglages graphiques · C : caméra · P : photo</div>
+  <div id="hint">Clic : capturer la souris · Échap : réglages · E : voiture · Tab : personnage · X : pistolet</div>
+  <div id="cross" class="hidden"><i></i></div>
+  <div id="ammo" class="hidden"></div>
+  <div id="charBadge"></div>
+  <div id="objective" class="hidden"></div>
+  <div id="banner"><small></small><b></b></div>
+  <div id="subs"></div>
   <div id="photoUi" class="hidden">MODE PHOTO · glisser pour tourner · molette : distance · P pour quitter</div>
 </div>
 

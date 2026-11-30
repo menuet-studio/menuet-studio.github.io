@@ -7,7 +7,7 @@ import { FACADE_STYLES, facadeTextures, storefrontTextures, neonSign } from './t
 import { litWindows, lampLighting, G } from '../render/patches.js';
 import { tick } from '../util/tex.js';
 
-const PASTELS = ['#f6c3cf', '#b7e4de', '#fce6a4', '#cddff6', '#f6d0b0', '#e0cff2', '#ffffff', '#d9f2c9', '#f9d9e8'];
+const PASTELS = ['#f3d2d6', '#cfe6e1', '#f6e7bf', '#dbe4f0', '#f2dac4', '#e6dcef', '#f7f4ee', '#e1ecd6', '#f5e2e6', '#efe9df'];
 const NEON = ['#ff2fa0', '#28e8ff', '#b14bff', '#ff8a2a', '#3cff8a', '#ff3355', '#fff0a8'];
 const HOTEL_NAMES = ['CORAL', 'LUNA', 'MARISOL', 'FLAMINGO', 'PALMERA', 'AZUL', 'BRISA', 'ESTRELLA', 'OASIS', 'MIRAGE', 'SOLANA', 'DELMAR', 'VERANO', 'CASABLANCA'];
 const SHOP_NAMES = ['BAR 24', 'TACOS', 'CINEMA', 'DINER', 'CLUB NOVA', 'PIZZA', 'GELATO', 'CAFÉ', 'LIQUOR', 'MOTEL', 'SUSHI', 'DISCO'];
@@ -176,7 +176,7 @@ export async function buildCity(blocks, S, progress) {
       rooftop(insetPts(pts, 1), top - 1, r, true);
       crownFeatures(pts, top, r, h);
     }
-    colliders.push({ x0: e.x0, z0: e.z0, x1: e.x1, z1: e.z1 });
+    colliders.push({ x0: e.x0, z0: e.z0, x1: e.x1, z1: e.z1, h: top + 40 });
     return top;
   }
 
@@ -216,7 +216,7 @@ export async function buildCity(blocks, S, progress) {
     }
     if (withStore && r() < 0.35) shopSign(pts, r);
     const e = bbox(pts);
-    colliders.push({ x0: e.x0, z0: e.z0, x1: e.x1, z1: e.z1 });
+    colliders.push({ x0: e.x0, z0: e.z0, x1: e.x1, z1: e.z1, h: top + 3 });
     return top;
   }
 
@@ -266,7 +266,7 @@ export async function buildCity(blocks, S, progress) {
     // auvent de terrasse
     propsB.col = hexToLin(pick(r, ['#ffffff', '#1d4f7a', '#e86f8a', '#3a9a8a']));
     propsB.box(X1, store - 0.6, Z0 + 2, X1 + 3.2, store - 0.35, Z1 - 2, 0.5);
-    colliders.push({ x0: X0, z0: Z0, x1: X1 + 1.6, z1: Z1 });
+    colliders.push({ x0: X0, z0: Z0, x1: X1 + 1.6, z1: Z1, h: top + 10 });
   }
 
   // ---- Remplissage des îlots

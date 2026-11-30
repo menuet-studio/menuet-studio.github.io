@@ -12,7 +12,7 @@ export function vegetationSpots(blocks, extraTrees, settings) {
     if (keep(settings.palms)) palms.push([BEACH_X0 - 22 + (r() - 0.5), z + 6 + (r() - 0.5) * 2]);
   }
   // sur la plage, bosquets
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 110; k++) {
     if (!keep(settings.palms)) continue;
     const z = LAND.minZ + 20 + r() * (LAND.maxZ - LAND.minZ - 40);
     const x = BEACH_X0 + 6 + r() * 14;
@@ -43,22 +43,25 @@ export function vegetationSpots(blocks, extraTrees, settings) {
       for (let t = b.z0 + 10; t < b.z1 - 10; t += 9) { palms.push([cx - 3.6, t]); palms.push([cx + 3.6, t]); }
       continue;
     }
-    if (!(isTree || nearBeach)) continue;
+    const lush = true;
     const off = 2.6; // depuis le bord du trottoir
     const sides = [
       (t) => [b.x0 + off, t], (t) => [b.x1 - off, t],
     ];
-    for (let t = b.z0 + 12; t < b.z1 - 10; t += LAMP_STEP) {
+    for (let t = b.z0 + 12; t < b.z1 - 10; t += LAMP_STEP / 2) {
       for (const f of sides) {
         const p = f(t);
-        if (nearBeach) { if (keep(settings.palms)) palms.push(p); }
-        else if (keep(settings.trees * 0.8)) trees.push(p);
+        if (nearBeach || b.type === 'downtown' || r() < 0.55) { if (keep(settings.palms)) palms.push(p); }
+        else if (keep(settings.trees)) trees.push(p);
+        // haies basses au pied des bâtiments
+        if (keep(settings.trees * 0.7)) bushes.push([p[0] + (f === sides[0] ? 1.6 : -1.6), p[1] + 4]);
       }
     }
-    for (let t = b.x0 + 12; t < b.x1 - 10; t += LAMP_STEP) {
+    for (let t = b.x0 + 12; t < b.x1 - 10; t += LAMP_STEP / 2) {
       for (const p of [[t, b.z0 + off], [t, b.z1 - off]]) {
-        if (nearBeach) { if (keep(settings.palms)) palms.push(p); }
-        else if (keep(settings.trees * 0.8)) trees.push(p);
+        if (nearBeach || b.type === 'downtown' || r() < 0.55) { if (keep(settings.palms)) palms.push(p); }
+        else if (keep(settings.trees)) trees.push(p);
+        if (keep(settings.trees * 0.7)) bushes.push([p[0] + 4, p[1] + (p[1] < (b.z0 + b.z1) / 2 ? 1.6 : -1.6)]);
       }
     }
   }

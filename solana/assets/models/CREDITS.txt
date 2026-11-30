@@ -1,0 +1,5 @@
+carconcept.glb — « Car Concept »
+Modèle et textures : Eric Chadwick, Darmstadt Graphics Group GmbH (2024), d'après un modèle CC0 de « Unity Fan ».
+Licence : Creative Commons Attribution 4.0 International — https://creativecommons.org/licenses/by/4.0/
+Source : https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Modifications : logos retirés à l'exécution, verre remplacé, couleur modifiée.

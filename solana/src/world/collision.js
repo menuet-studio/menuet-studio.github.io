@@ -70,4 +70,28 @@ export class CollisionWorld {
     const l = Math.hypot(px, pz) || 1;
     return { x: x + px, z: z + pz, nx: px / l, nz: pz / l };
   }
+
+  // point dans un obstacle statique (pour les tirs)
+  staticAt(p) {
+    const l = this.grid.get(this.key(Math.floor(p.x / CELL), Math.floor(p.z / CELL)));
+    if (!l) return null;
+    for (const c of l) {
+      if (c.r === undefined) {
+        if (p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1 && p.y < (c.h ?? 300)) return c;
+      } else if (p.y < (c.h ?? 7.5) && (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < c.r * c.r) return c;
+    }
+    return null;
+  }
+  // point dans une voiture (boîte orientée)
+  carAt(p, extra = []) {
+    for (const list of [...this.dynamic, extra]) for (const o of list) {
+      const dx = p.x - o.x, dz = p.z - o.z;
+      if (dx * dx + dz * dz > 9) continue;
+      const fx = Math.cos(o.heading), fz = -Math.sin(o.heading);
+      const lx = dx * fx + dz * fz, lz = -dx * fz + dz * fx;
+      const y = p.y - (o.y || 0);
+      if (Math.abs(lx) < o.spec.L / 2 && Math.abs(lz) < o.spec.W / 2 && y > 0.15 && y < (o.spec.roof || 1.4)) return o;
+    }
+    return null;
+  }
 }
