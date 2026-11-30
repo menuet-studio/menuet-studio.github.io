@@ -3,25 +3,25 @@ export const PRESETS = {
   ultra: {
     label: 'ULTRA', texSize: 2048, shadows: true, shadowMap: 4096, shadowRange: 220, shadowSoft: true,
     msaa: 4, smaa: false, bloom: true, ao: true, carReflections: true, cubeSize: 256, cubeEvery: 2,
-    traffic: 64, parked: 170, palms: 1, trees: 1, clouds: true, oceanSeg: 420, lampLights: true,
+    traffic: 110, parked: 220, peds: 170, palms: 1, trees: 1, clouds: true, oceanSeg: 420, lampLights: true,
     maxPixelRatio: 2, fog: 1,
   },
   high: {
     label: 'HIGH', texSize: 2048, shadows: true, shadowMap: 2048, shadowRange: 170, shadowSoft: true,
     msaa: 4, smaa: false, bloom: true, ao: false, carReflections: true, cubeSize: 128, cubeEvery: 5,
-    traffic: 48, parked: 130, palms: 1, trees: 0.85, clouds: true, oceanSeg: 320, lampLights: true,
+    traffic: 90, parked: 170, peds: 130, palms: 1, trees: 0.85, clouds: true, oceanSeg: 320, lampLights: true,
     maxPixelRatio: 2, fog: 1,
   },
   medium: {
     label: 'MEDIUM', texSize: 1024, shadows: true, shadowMap: 1024, shadowRange: 120, shadowSoft: false,
     msaa: 2, smaa: false, bloom: true, ao: false, carReflections: false, cubeSize: 64, cubeEvery: 10,
-    traffic: 32, parked: 80, palms: 0.7, trees: 0.6, clouds: true, oceanSeg: 220, lampLights: true,
+    traffic: 60, parked: 110, peds: 80, palms: 0.7, trees: 0.6, clouds: true, oceanSeg: 220, lampLights: true,
     maxPixelRatio: 1.5, fog: 1,
   },
   low: {
     label: 'LOW', texSize: 512, shadows: false, shadowMap: 512, shadowRange: 90, shadowSoft: false,
     msaa: 0, smaa: true, bloom: false, ao: false, carReflections: false, cubeSize: 32, cubeEvery: 30,
-    traffic: 18, parked: 40, palms: 0.45, trees: 0.4, clouds: false, oceanSeg: 140, lampLights: false,
+    traffic: 32, parked: 60, peds: 40, palms: 0.45, trees: 0.4, clouds: false, oceanSeg: 140, lampLights: false,
     maxPixelRatio: 1, fog: 1,
   },
 };
@@ -36,7 +36,7 @@ export const RESOLUTIONS = [
   ['720', '720p'],
 ];
 
-const KEY = 'solana-bay-settings-v1';
+const KEY = 'solana-bay-settings-v2';
 
 export function detectPreset(renderer) {
   let gpu = '';

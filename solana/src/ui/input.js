@@ -64,17 +64,35 @@ export class Input {
     let steerIn = ((k.has('KeyA') || k.has('ArrowLeft') || k.has('KeyQ')) ? 1 : 0) - ((k.has('KeyD') || k.has('ArrowRight')) ? 1 : 0);
     let hand = k.has('Space');
     let boost = k.has('ShiftLeft') || k.has('ShiftRight');
-    // manette (Xbox / PlayStation)
+    let moveY = throttle - brake, moveX = steerIn, padAim = false;
+    // manette USB / Bluetooth (Xbox, PlayStation : disposition standard)
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    this.padHorn = false;
     for (const gp of pads) {
-      if (!gp) continue;
-      const ax = gp.axes[0] || 0;
-      if (Math.abs(ax) > 0.12) steerIn = -ax;
+      if (!gp || !gp.connected) continue;
+      if (!this.padSeen) { this.padSeen = true; this.onPad?.(gp.id); }
+      const dz = (v) => (Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86);
+      const ax = dz(gp.axes[0] || 0), ay = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      const B = (i) => !!gp.buttons[i]?.pressed;
+      if (ax) { steerIn = -ax; moveX = -ax; }
+      if (ay) moveY = -ay;
       const rt = gp.buttons[7]?.value || 0, lt = gp.buttons[6]?.value || 0;
       if (rt > 0.05) throttle = rt;
-      if (lt > 0.05) brake = lt;
-      if (gp.buttons[0]?.pressed || gp.buttons[5]?.pressed) hand = true;
-      if (gp.buttons[1]?.pressed) boost = true;
+      if (lt > 0.05) { brake = lt; padAim = lt > 0.3; }
+      if (B(0)) hand = true;
+      if (B(1) || B(10)) boost = true;
+      if (B(13)) this.padHorn = true;
+      if (rx || ry) this.onDrag?.(rx * 900 * dt, ry * 600 * dt);
+      // boutons « à l'appui »
+      const prev = this.padPrev || [];
+      const map = { 3: 'KeyE', 4: 'Tab', 5: 'KeyX', 2: 'KeyR', 8: 'KeyM', 9: 'Escape', 11: 'KeyC', 12: 'KeyH', 15: 'KeyT', 14: 'KeyP' };
+      gp.buttons.forEach((b, i) => {
+        if (b.pressed && !prev[i]) { if (map[i]) this.onKey?.(map[i]); if (i === 7) this.onPadTrigger?.(); }
+      });
+      this.padPrev = gp.buttons.map((b) => b.pressed);
+      if (rt > 0.6 && this.padAimHeld) this.onPadHold?.();
+      this.padAimHeld = padAim;
+      break;
     }
     if (this.touch.active) {
       if (this.touch.steer) steerIn = this.touch.steer;
@@ -83,6 +101,6 @@ export class Input {
     // direction progressive au clavier
     const rate = steerIn === 0 ? 6 : 3.2;
     this.steer += (steerIn - this.steer) * Math.min(1, dt * rate);
-    return { throttle, brake, steer: this.steer, steerRaw: steerIn, handbrake: hand, jump: hand, boost, aim: this.aim || k.has('KeyV') };
+    return { throttle, brake, steer: this.steer, steerRaw: steerIn, moveX, moveY, handbrake: hand, jump: hand, boost, aim: this.aim || k.has('KeyV') || padAim };
   }
 }

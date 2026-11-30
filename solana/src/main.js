@@ -23,6 +23,8 @@ import { Audio } from './audio.js';
 import { Weapon } from './gameplay/weapon.js';
 import { Controller } from './gameplay/controller.js';
 import { Story } from './gameplay/story.js';
+import { Crowd } from './characters/crowd.js';
+import { Minimap } from './ui/minimap.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -123,6 +125,8 @@ async function main() {
   const ctl = new Controller({ scene, player, world, audio, weapon, blocks, ui });
   world.dynamic.push(Object.values(ctl.chars).map((c) => Object.assign(c, { spec: { L: 0.5, W: 0.5, roof: 1.8 } })));
   const story = new Story(scene, ui, audio);
+  const crowd = new Crowd(scene, blocks, settings.peds ?? 80, audio);
+  const minimap = new Minimap(blocks);
   player.onImpact = (f) => audio.crash(Math.min(1, f / 14));
 
   progress('Compilation des shaders', 0.93); await tick();
@@ -223,7 +227,8 @@ async function main() {
   cam.pos.set(player.x + 10, 3, player.z + 10);
   const modes = ['Caméra poursuite', 'Caméra capot', 'Caméra cinématique'];
   input.onKey = (code) => {
-    if (code === 'Escape' || code === 'KeyM') { if (!boot.classList.contains('fade')) return; setPaused(!paused); return; }
+    if (code === 'KeyM' && boot.classList.contains('fade') && !paused) { minimap.toggle(); return; }
+    if (code === 'Escape') { if (!boot.classList.contains('fade')) return; setPaused(!paused); return; }
     if (paused) return;
     if (code === 'KeyC') { cam.mode = (cam.mode + 1) % 3; toast(modes[cam.mode]); }
     if (code === 'KeyH') { player.headlights = !player.headlights; toast(player.headlights ? 'Phares allumés' : 'Phares éteints'); }
@@ -250,7 +255,10 @@ async function main() {
     if (code === 'BracketRight' || code === 'Period') { sky.hour = (sky.hour + 1) % 24; sky.forceEnv = true; }
     if (code === 'BracketLeft' || code === 'Comma') { sky.hour = (sky.hour + 23) % 24; sky.forceEnv = true; }
   };
-  input.onFire = () => { if (!paused) ctl.fire(camera); };
+  input.onFire = () => { if (!paused) { const was = weapon.mag; ctl.fire(camera); if (weapon.drawn && was > 0) crowd.panic(ctl.position(), 90); } };
+  input.onPadTrigger = () => { if (!ctl.driving && weapon.drawn) input.onFire(); };
+  input.onPad = () => toast('Manette connectée');
+  addEventListener('gamepadconnected', () => toast('Manette connectée'));
   input.onDrag = (dx, dy) => {
     if (!ctl.driving && !cam.photo) { ctl.camYaw -= dx * 0.0035; ctl.camPitch = THREE.MathUtils.clamp(ctl.camPitch + dy * 0.003, -0.6, 0.9); return; } cam.yawOff -= dx * 0.005; cam.pitchOff = THREE.MathUtils.clamp(cam.pitchOff + dy * 0.004, -0.15, 1.2); cam.lastDrag = performance.now(); };
   input.onWheel = (d) => { cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + d * 0.001), 3.5, 30); if (cam.photo) post.setPhoto(true, cam.dist); };
@@ -328,12 +336,13 @@ async function main() {
       player.update(dt, ctl.driving ? inp : idle, world);
       ctl.update(dt, inp, camera);
       const peds = Object.values(ctl.chars).filter((c) => !c.inCar);
-      traffic.update(dt, time, [player, ...peds]);
+      traffic.update(dt, time, [player, ...peds], ctl.position());
       story.update(dt, { position: () => ctl.position(), inCar: () => ctl.driving, onStep: (action) => {
         if (action === 'pickup') ctl.pickup();
         if (action === 'weapon') { ctl.weaponUnlocked = true; setTimeout(() => toast('Pistolet récupéré : X pour le sortir'), 4000); }
       } });
-      audio.horn(ctl.driving && input.keys.has('KeyG'));
+      audio.horn(ctl.driving && (input.keys.has('KeyG') || input.padHorn));
+      crowd.update(dt, ctl.position(), [player, ...traffic.cars]);
       audio.update(dt, { inCar: ctl.driving, engineOn: ctl.engineOn, speed: player.speed, throttle: ctl.driving ? inp.throttle : 0, handbrake: inp.handbrake, slip: player.slip || 0,
         shoreDist: ctl.shoreDist(), night: sky.night });
       sky.update(dt, ctl.position(), camera);
@@ -347,6 +356,18 @@ async function main() {
     $('ammo').classList.toggle('hidden', !(weapon.drawn && !ctl.driving));
     if (weapon.drawn) $('ammo').innerHTML = weapon.reloading > 0 ? 'RECHARGEMENT…' : `${weapon.mag}<small> / ${weapon.reserve}</small>`;
     $('speedo').classList.toggle('hidden', !ctl.driving || cam.photo);
+    if (!paused) {
+      const cd = new THREE.Vector3(); camera.getWorldDirection(cd);
+      const psi = Math.atan2(-cd.z, cd.x);
+      const st = story.current;
+      const blips = [];
+      const hn = ctl.chars.hanady, mo = ctl.chars.mounir;
+      const other = ctl.active === 'mounir' ? hn : mo;
+      if (!other.inCar) blips.push({ x: other.x, z: other.z, color: other.def.color, label: other.def.name });
+      if (!ctl.driving) blips.push({ x: player.x, z: player.z, color: '#5fd3ff', r: 5, label: 'Voiture' });
+      if (st && story.marker.visible) blips.push({ x: st.target.x, z: st.target.z, color: '#ffd23f', shape: 'star', label: 'Objectif' });
+      minimap.draw({ pos: ctl.position(), angle: psi - Math.PI / 2, target: st && story.marker.visible ? st.target : null, blips, speed: Math.abs(player.speed) });
+    }
     ocean.update(camera);
     const night = sky.night;
     city.update(night, time);

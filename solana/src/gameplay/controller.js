@@ -154,7 +154,7 @@ export class Controller {
 
   updateActive(c, dt, inp) {
     // déplacement relatif à la caméra
-    const f = inp.throttle - inp.brake, s = -inp.steerRaw;
+    const f = inp.moveY, s = -inp.moveX;
     const run = inp.boost && !this.aiming;
     const spd = this.aiming ? 1.6 : run ? 6.2 : 2.1;
     const fx = Math.sin(this.camYaw + Math.PI), fz = Math.cos(this.camYaw + Math.PI);

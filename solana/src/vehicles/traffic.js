@@ -208,8 +208,31 @@ export class Traffic {
     c.t = 0;
   }
 
-  update(dt, time, player) {
+  // recycle les voitures trop loin du joueur : la circulation reste dense autour de lui
+  recycle(focus) {
+    if (!focus) return;
+    this.recycleI = ((this.recycleI || 0) + 1) % Math.max(1, this.cars.length);
+    for (let n = 0; n < 4; n++) {
+      const c = this.cars[(this.recycleI + n * 7) % this.cars.length];
+      if (!c || Math.hypot(c.x - focus.x, c.z - focus.z) < 380) continue;
+      for (let tries = 0; tries < 20; tries++) {
+        const vertical = this.r() < 0.5;
+        let i, j, di, dj;
+        if (vertical) { i = nearestIdx(XS, focus.x + (this.r() - 0.5) * 500); j = Math.min(ZS.length - 2, nearestIdx(ZS, focus.z + (this.r() - 0.5) * 500)); di = 0; dj = 1; if (this.r() < 0.5) { j += 1; dj = -1; } }
+        else { j = nearestIdx(ZS, focus.z + (this.r() - 0.5) * 500); i = Math.min(XS.length - 2, nearestIdx(XS, focus.x + (this.r() - 0.5) * 500)); di = 1; dj = 0; if (this.r() < 0.5) { i += 1; di = -1; } }
+        this.setSegment(c, i, j, di, dj, null);
+        c.s = 3 + this.r() * (c.segLen - 6);
+        this.placeOnSegment(c);
+        const d = Math.hypot(c.x - focus.x, c.z - focus.z);
+        if (d > 90 && d < 340 && !this.cars.some((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 10)) break;
+      }
+      c.speed = c.cruise * 0.8; c.hit = false; c.alarmed = false; c.cruise = 10 + this.r() * 5; c.stuck = 0;
+    }
+  }
+
+  update(dt, time, player, focus) {
     this.time = time;
+    this.recycle(focus);
     const cars = this.cars;
     for (const c of cars) {
       const fx = Math.cos(c.heading), fz = -Math.sin(c.heading);
@@ -349,6 +372,8 @@ export class Traffic {
 
 const _zAxis = new THREE.Vector3(0, 0, 1);
 const _tc = new THREE.Color();
+
+function nearestIdx(arr, v) { let b = 0; for (let k = 1; k < arr.length; k++) if (Math.abs(arr[k] - v) < Math.abs(arr[b] - v)) b = k; return b; }
 
 function bezLen(a, b, c) {
   let len = 0, px = a.x, pz = a.z;
