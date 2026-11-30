@@ -24,6 +24,7 @@ import { Weapon } from './gameplay/weapon.js';
 import { Controller } from './gameplay/controller.js';
 import { Story } from './gameplay/story.js';
 import { Crowd } from './characters/crowd.js';
+import { loadCharacterAssets } from './characters/skinned.js';
 import { Minimap } from './ui/minimap.js';
 
 const $ = (id) => document.getElementById(id);
@@ -111,6 +112,9 @@ async function main() {
     const hero = await loadHeroCar('assets/models/carconcept.glb', (f) => progress('Voiture détaillée', 0.9 + f * 0.03));
     player.useHero(hero, renderer, scene);
   } catch (e) { console.warn('Modèle de voiture indisponible, carrosserie procédurale conservée', e); }
+
+  progress('Personnages', 0.93); await tick();
+  try { await loadCharacterAssets('assets/models/'); } catch (e) { console.warn('Personnages 3D indisponibles', e); }
 
   // ---------------- Interface de jeu (sous-titres, objectifs, bandeaux)
   const ui = {
@@ -422,7 +426,7 @@ async function main() {
     if (toastT > 0) { toastT -= rawDt; if (toastT <= 0) toastEl.classList.remove('on'); }
   }
   frame();
-  window.__solana = { renderer, scene, camera, sky, player, traffic, settings: () => settings, post };
+  window.__solana = { ctl, renderer, scene, camera, sky, player, traffic, settings: () => settings, post };
 }
 
 main().catch((e) => {

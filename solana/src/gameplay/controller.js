@@ -2,6 +2,7 @@
 // visée et tir, compagnon qui suit, sons de pas selon la surface.
 import * as THREE from 'three';
 import { Human } from '../characters/human.js';
+import { SkinnedHuman, hasCharacterAssets } from '../characters/skinned.js';
 import { pistolMesh } from './weapon.js';
 import { groundHeight, BEACH_X0, SEA_Y, shoreX } from '../world/layout.js';
 
@@ -14,7 +15,9 @@ const surfaceAt = (x, z, blocks) => {
 export class Controller {
   constructor({ scene, player, world, audio, weapon, blocks, ui }) {
     Object.assign(this, { scene, player, world, audio, weapon, blocks, ui });
-    this.chars = { mounir: new Human('mounir'), hanady: new Human('hanady') };
+    const mk = (k) => (hasCharacterAssets() ? new SkinnedHuman(k) : new Human(k));
+    this.chars = { mounir: mk('mounir'), hanady: mk('hanady') };
+    this.aimDir = new THREE.Vector3(0, 0, 1);
     for (const c of Object.values(this.chars)) {
       scene.add(c.root);
       c.inCar = false; c.follow = false; c.vx = 0; c.vz = 0;
@@ -48,8 +51,8 @@ export class Controller {
     this.gun.removeFromParent();
     const hand = c.arms[0].el; // bras droit
     hand.add(this.gun);
-    this.gun.position.set(0, -0.3, 0.02);
-    this.gun.rotation.set(Math.PI / 2, 0, 0);
+    if (c.skinned) { this.gun.position.set(0.0, 0.09, 0.025); this.gun.rotation.set(-Math.PI / 2, 0, 0); }
+    else { this.gun.position.set(0, -0.3, 0.02); this.gun.rotation.set(Math.PI / 2, 0, 0); }
     this.gunOwner = c;
   }
 
@@ -188,8 +191,9 @@ export class Controller {
 
   poseAim(c, dt) {
     if (this.gunOwner !== c || !this.weapon.drawn) return;
-    const arm = c.arms[0];
     const rc = this.recoil = Math.max(0, (this.recoil || 0) - dt * 8);
+    if (c.skinned) { if (this.aiming) c.aimPose(this.aimDir, rc); return; }
+    const arm = c.arms[0];
     if (this.aiming) {
       arm.sh.rotation.set(-Math.PI / 2 + this.camPitch * 0.9 - rc * 0.25, 0, -0.12);
       arm.el.rotation.set(-0.05, 0, 0);
@@ -246,6 +250,7 @@ export class Controller {
     cam.position.copy(this.camPos);
     const look = new THREE.Vector3(desired.x - Math.sin(yaw) * Math.cos(pitch) * 10, desired.y - Math.sin(pitch) * 10, desired.z - Math.cos(yaw) * Math.cos(pitch) * 10);
     cam.lookAt(look);
+    cam.getWorldDirection(this.aimDir);
     const fov = this.aiming ? 42 : 60;
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 10);
     cam.updateProjectionMatrix();

@@ -111,6 +111,8 @@ export class Story {
     if (!s || this.waiting) return;
     const p = ctx.position();
     const d = Math.hypot(p.x - s.target.x, p.z - s.target.z);
+    // la colonne lumineuse s'efface quand on est tout près (ne masque plus les personnages)
+    this.marker.children[0].visible = d > 14;
     const okMode = s.need === 'any' || (s.need === 'car' ? ctx.inCar() : !ctx.inCar());
     if (d < s.radius && okMode) {
       this.waiting = true;

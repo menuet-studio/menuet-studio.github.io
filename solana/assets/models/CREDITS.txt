@@ -3,3 +3,7 @@ Modèle et textures : Eric Chadwick, Darmstadt Graphics Group GmbH (2024), d'apr
 Licence : Creative Commons Attribution 4.0 International — https://creativecommons.org/licenses/by/4.0/
 Source : https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 Modifications : logos retirés à l'exécution, verre remplacé, couleur modifiée.
+
+hanady.glb — personnage « Michelle » (Mixamo / Adobe), repris des exemples three.js (github.com/mrdoob/three.js).
+mounir.glb — avatar Ready Player Me, repris des exemples three.js.
+anims.glb — animations Idle / Walk / Run du modèle « Soldier » (Mixamo / Adobe), exemples three.js.

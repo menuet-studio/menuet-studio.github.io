@@ -4,10 +4,10 @@ import * as THREE from 'three';
 
 export const CHARACTERS = {
   mounir: {
-    name: 'Mounir', color: '#3fe0ff', height: 1.8, skin: '#8d5a3b', hair: '#141110', top: '#16171a', topSleeve: 'short', pants: '#2a3446', shoes: '#efefea', beard: true, build: 1.08, hairStyle: 'short',
+    name: 'Mounir', color: '#3fe0ff', height: 1.8, skin: '#d6a67f', hair: '#141110', top: '#16171a', topSleeve: 'short', pants: '#2a3446', shoes: '#efefea', beard: true, build: 1.08, hairStyle: 'short',
   },
   hanady: {
-    name: 'Hanady', color: '#ff4f8b', height: 1.68, skin: '#b07a55', hair: '#1b1210', top: '#f2ede6', topSleeve: 'none', pants: '#5b7fae', shoes: '#ffffff', beard: false, build: 0.9, hairStyle: 'long',
+    name: 'Hanady', color: '#ff4f8b', height: 1.68, skin: '#e2b896', hair: '#1b1210', top: '#f2ede6', topSleeve: 'none', pants: '#5b7fae', shoes: '#ffffff', beard: false, build: 0.9, hairStyle: 'long',
   },
 };
 
